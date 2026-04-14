@@ -4,9 +4,10 @@ const cors = require('cors');
 const mongoose = require('mongoose');
 const path = require('path');
 
-const quoteRoutes       = require('./routes/quoteRoutes');
-const appointmentRoutes = require('./routes/appointmentRoutes');
-const adminRoutes       = require('./routes/adminRoutes');
+const quoteRoutes            = require('./routes/quoteRoutes');
+const appointmentRoutes      = require('./routes/appointmentRoutes');
+const adminRoutes            = require('./routes/adminRoutes');
+const imageValidationRoutes  = require('./routes/imageValidationRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -32,9 +33,10 @@ app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
-app.use('/api/quotes',        quoteRoutes);
-app.use('/api/appointments',  appointmentRoutes);
-app.use('/api/admin',         adminRoutes);
+app.use('/api/quotes',         quoteRoutes);
+app.use('/api/appointments',   appointmentRoutes);
+app.use('/api/admin',          adminRoutes);
+app.use('/api/validate-image', imageValidationRoutes);
 
 // Health check
 app.get('/health', (_req, res) => {

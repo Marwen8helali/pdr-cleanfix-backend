@@ -147,4 +147,59 @@ async function analyzeDamage(imageFiles, carInfo) {
   throw new Error('No AI provider enabled. Set use_gemini=true or use_ollama=true in .env');
 }
 
-module.exports = { analyzeDamage };
+// ─── Image validation ─────────────────────────────────────────────────────────
+const VALIDATION_PROMPT = `
+You are a car damage photo validator for a Paintless Dent Repair service in Tunisia.
+
+Carefully analyze this image and return ONLY a valid JSON object — no markdown, no extra text:
+
+{
+  "hasVehicle": <true if a car or vehicle is clearly visible in the image>,
+  "hasDamage": <true if visible damage is present: dent, scratch, crack, hail damage, crease>,
+  "damageVisible": <true if the damage is well-lit, in focus, and clearly identifiable>,
+  "photoType": <one of: "close_up" (tight shot focused on the damage detail), "global" (wide/full view showing the whole vehicle or large section), "different_angle" (same damaged area shot from a different angle), "unclear">,
+  "valid": <true ONLY if hasVehicle=true AND hasDamage=true AND damageVisible=true>,
+  "message": <short feedback in French explaining the result, 80 characters max>
+}`.trim();
+
+async function validateImage(imageFile) {
+  // imageFile: { buffer: Buffer, mimetype: string }
+  if (USE_GEMINI) {
+    const imagePart = { inlineData: { data: imageFile.buffer.toString('base64'), mimeType: imageFile.mimetype } };
+    const modelsToTry = [GEMINI_MODEL, ...GEMINI_FALLBACKS.filter((m) => m !== GEMINI_MODEL)];
+    let lastError;
+    for (const modelName of modelsToTry) {
+      try {
+        const model  = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent([VALIDATION_PROMPT, imagePart]);
+        const raw    = result.response.text().trim();
+        console.log(`[validate] ${modelName} OK:`, raw.slice(0, 200));
+        return parseJSON(raw);
+      } catch (err) {
+        const is503 = err.message?.includes('503') || err.message?.includes('overloaded');
+        console.warn(`[validate] ${modelName} failed:`, err.message?.slice(0, 80));
+        lastError = err;
+        if (!is503) throw err;
+      }
+    }
+    throw lastError;
+  }
+
+  if (USE_OLLAMA) {
+    const response = await ollama.chat({
+      model: VISION_MODEL,
+      messages: [{
+        role: 'user',
+        content: VALIDATION_PROMPT,
+        images: [imageFile.buffer.toString('base64')],
+      }],
+      format: 'json',
+      options: { temperature: 0.05 },
+    });
+    return parseJSON(response.message.content.trim());
+  }
+
+  throw new Error('No AI provider enabled.');
+}
+
+module.exports = { analyzeDamage, validateImage };

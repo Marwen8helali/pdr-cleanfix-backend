@@ -1,6 +1,7 @@
 const Quote = require('../models/Quote');
-const { analyzeDamage } = require('../services/aiService');
+const { analyzeDamage }       = require('../services/aiService');
 const { sendQuoteNotification } = require('../services/emailService');
+const { sendWhatsAppQuote }   = require('../services/whatsappService');
 
 // POST /api/quotes
 async function createQuote(req, res) {
@@ -43,7 +44,7 @@ async function createQuote(req, res) {
       contactValue:  contactValue  || '',
     });
 
-    // Send email notification to business (fire-and-forget — never blocks the response)
+    // ── Email (fire-and-forget) ──────────────────────────────────────────────
     sendQuoteNotification({
       contactName:   contactName   || '',
       contactMethod: contactMethod || '',
@@ -54,6 +55,18 @@ async function createQuote(req, res) {
       damageDescription: damageDescription || '',
       aiResult,
     }).catch((err) => console.error('[email] Failed to send notification:', err.message));
+
+    // ── WhatsApp (fire-and-forget, only when client chose WhatsApp) ──────────
+    if (contactMethod === 'whatsapp' && contactValue) {
+      sendWhatsAppQuote({
+        phone:       contactValue,
+        contactName: contactName || '',
+        carBrand,
+        carModel,
+        year,
+        aiResult,
+      }).catch((err) => console.error('[whatsapp] Failed to send quote:', err.message));
+    }
 
     res.status(201).json(quote);
   } catch (err) {

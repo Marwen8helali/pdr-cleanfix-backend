@@ -26,9 +26,9 @@ services:
       - key: MAIL_HOST
         value: smtp.gmail.com
       - key: MAIL_PORT
-        value: 587
+        value: 465
       - key: MAIL_SECURE
-        value: false
+        value: true
       - key: MAIL_USER
         sync: false
       - key: MAIL_PASS
@@ -37,3 +37,7 @@ services:
         sync: false
       - key: BUSINESS_WHATSAPP
         sync: false
+      - key: WHATSAPP_INSTANCE_ID
+        sync: false   # Green API instance ID (https://green-api.com)
+      - key: WHATSAPP_API_TOKEN
+        sync: false   # Green API token
